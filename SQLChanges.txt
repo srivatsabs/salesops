@@ -1,0 +1,281 @@
+ALTER TABLE SalesOpps
+    ADD IsSpecialGrade BIT
+
+ALTER TABLE SalesOpps
+    ADD IsForecastOnceApproved BIT
+
+ALTER TABLE SalesOpps
+    ADD IsKosher BIT
+
+ALTER TABLE SalesOpps
+    ADD IsSalesOrder BIT
+
+ALTER TABLE SalesOpps
+    ADD FOBLocation VARCHAR(100)
+
+ALTER TABLE SalesOpps
+    ADD NPR VARCHAR(100)
+
+ALTER TABLE SalesOpps
+	ADD [IsQAApproved] [bit] NULL
+
+ALTER TABLE SalesOpps
+ADD	[SpotBuyVolume] [bigint] NULL
+
+ALTER TABLE SalesOpps
+ADD [DateOfSupply] [smalldatetime] NULL
+ALTER TABLE SalesOpps
+ADD [SupplyChain] [smalldatetime] NULL
+ALTER TABLE SalesOpps
+ADD [EstimatedProdDate] [smalldatetime] NULL
+
+
+
+
+SET ANSI_NULLS ON
+GO
+
+SET QUOTED_IDENTIFIER ON
+GO
+CREATE TYPE [dbo].[AttachmentType] AS TABLE(
+	[ID] [int] NULL,
+	[Attachment] [nvarchar](max) NULL,
+	[AttachmentPath] [nvarchar](max) NULL
+)
+GO
+
+
+/****** Object:  Table [dbo].[SpecialRequestAttachment]    Script Date: 7/31/2022 7:20:22 AM ******/
+SET ANSI_NULLS ON
+GO
+
+SET QUOTED_IDENTIFIER ON
+GO
+
+CREATE TABLE [dbo].[SpecialRequestAttachment](
+	[Id] [int] IDENTITY(1,1) NOT NULL,
+	[RequestID] [int] NOT NULL,
+	[Attachment] [nvarchar](max) NULL,
+	[AttachmentPath] [nvarchar](max) NULL,
+ CONSTRAINT [PK_SpecialRequestAttachment] PRIMARY KEY CLUSTERED 
+(
+	[Id] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY]
+) ON [PRIMARY] TEXTIMAGE_ON [PRIMARY]
+
+GO
+
+/****** Object:  StoredProcedure [dbo].[SpecialRequestAttachment_PROC]    Script Date: 7/31/2022 7:21:11 AM ******/
+SET ANSI_NULLS ON
+GO
+
+SET QUOTED_IDENTIFIER ON
+GO
+
+
+
+
+CREATE PROCEDURE [dbo].[SpecialRequestAttachment_PROC]
+@tblAttachment AttachmentType READONLY
+AS
+
+	BEGIN
+			
+		INSERT INTO SpecialRequestAttachment( RequestID, Attachment, AttachmentPath)
+		SELECT ID, Attachment,AttachmentPath FROM @tblAttachment
+
+	END
+
+GO
+
+
+/****** Object:  StoredProcedure [dbo].[InserOrUpdateSalesApp]    Script Date: 7/31/2022 7:21:33 AM ******/
+SET ANSI_NULLS ON
+GO
+
+SET QUOTED_IDENTIFIER ON
+GO
+
+
+
+
+
+CREATE PROCEDURE [dbo].[InserOrUpdateSalesApp]
+@EntryDate VARCHAR(100),
+@USERID VARCHAR(100), 
+@InvoiceAccount VARCHAR(100), @ItemID VARCHAR(100),
+@ProjVolume VARCHAR(100), @ExistingFcstVolume VARCHAR(100), @StartDate VARCHAR(100),
+@EndDate VARCHAR(100),@SalesNotes VARCHAR(100),@SpecialReq VARCHAR(100), @STATUS VARCHAR(100), @SpotBuy BIT,
+@ID INT,
+@IsForecastOnceApproved BIT,
+                @IsKosher BIT,
+                @IsSalesOrder BIT,
+                @IsSpecialGrade BIT,
+                @FOBLocation VARCHAR(100),
+                @NPR VARCHAR(100)
+AS
+DECLARE @result int
+BEGIN
+
+IF(@ID>0)
+		BEGIN
+			SET @result = 1
+		END
+ELSE
+	BEGIN
+			INSERT INTO SalesOpps (
+                [EntryDate], [USERID], [CUSTOMER], [Item],
+                [ProjVolume], [ExistingFcstVolume], [Start Date],
+                [End Date], [SalesNotes], [SpecialReq], [Approval], [SpotBuy], IsForecastOnceApproved, IsKosher, IsSalesOrder,IsSpecialGrade,FOBLocation,NPR  ) 
+			VALUES (@EntryDate, @USERID, @InvoiceAccount, @ItemID,
+                @ProjVolume, @ExistingFcstVolume, @StartDate,
+                @EndDate, @SalesNotes, @SpecialReq, @STATUS, @SpotBuy, @IsForecastOnceApproved
+				,@IsKosher , @IsSalesOrder, @IsSpecialGrade, @FOBLocation, @NPR)
+			SET @result = SCOPE_IDENTITY()
+	END
+	SELECT @result
+END
+
+
+GO
+
+
+/****** Object:  Table [dbo].[QAApproval]    Script Date: 7/31/2022 7:22:19 AM ******/
+SET ANSI_NULLS ON
+GO
+
+SET QUOTED_IDENTIFIER ON
+GO
+
+SET ANSI_PADDING ON
+GO
+
+CREATE TABLE [dbo].[QAApproval](
+	[Id] [int] IDENTITY(1,1) NOT NULL,
+	[SalesAppId] [int] NOT NULL,
+	[Status] [int] NOT NULL,
+	[ReasonCode] [varchar](200) NULL,
+	[ApprovalComments] [varchar](200) NULL,
+	[UserName] [varchar](200) NULL,
+	[UpdatedDate] [datetime] NULL,
+ CONSTRAINT [PK_QAApproval] PRIMARY KEY CLUSTERED 
+(
+	[Id] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY]
+) ON [PRIMARY]
+
+GO
+
+SET ANSI_PADDING OFF
+GO
+
+/****** Object:  StoredProcedure [dbo].[GetQAApproval]    Script Date: 7/31/2022 7:22:53 AM ******/
+SET ANSI_NULLS ON
+GO
+
+SET QUOTED_IDENTIFIER ON
+GO
+
+
+
+
+
+CREATE PROCEDURE [dbo].[GetQAApproval]
+@SalesAppId INT
+AS
+BEGIN
+
+
+IF(@SalesAppId>0)
+	
+	BEGIN
+				SELECT TOP 1 * FROM QAApproval WHERE [SalesAppId] = @SalesAppId
+	END
+END
+
+
+
+GO
+
+
+
+
+/****** Object:  StoredProcedure [dbo].[InsertQAApproval]    Script Date: 7/31/2022 7:23:15 AM ******/
+SET ANSI_NULLS ON
+GO
+
+SET QUOTED_IDENTIFIER ON
+GO
+
+
+
+
+
+
+CREATE PROCEDURE [dbo].[InsertQAApproval]
+@SalesAppId INT,
+@Status INT,
+@ReasonCode VARCHAR(100),
+@ApprovalComments VARCHAR(1000),
+@UserName VARCHAR(100)
+AS
+BEGIN
+DECLARE @result int
+
+IF(@SalesAppId>0)
+	
+	BEGIN
+				INSERT INTO [dbo].[QAApproval]
+					   ([SalesAppId]
+					   ,[Status]
+					   ,[ReasonCode]
+					   ,[ApprovalComments]
+					   ,[UserName]
+					   ,[UpdatedDate])
+				VALUES
+				(@SalesAppId,
+				@Status,
+				@ReasonCode,
+				@ApprovalComments,
+				@UserName,
+				GETDATE())
+			
+			UPDATE dbo.SalesOpps 
+			SET IsQAApproved = 1
+
+				SET @result = SCOPE_IDENTITY()
+	END
+	SELECT @result
+END
+
+
+
+
+GO
+
+
+
+
+
+
+SET ANSI_PADDING ON
+GO
+
+CREATE TABLE [dbo].[QAApproval](
+	[Id] [int] IDENTITY(1,1) NOT NULL,
+	[SalesAppId] [int] NOT NULL,
+	[Status] [int] NOT NULL,
+	[ReasonCode] [varchar](200) NULL,
+	[ApprovalComments] [varchar](200) NULL,
+	[UserName] [varchar](200) NULL,
+	[UpdatedDate] [datetime] NULL,
+ CONSTRAINT [PK_QAApproval] PRIMARY KEY CLUSTERED 
+(
+	[Id] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY]
+) ON [PRIMARY]
+
+GO
+
+SET ANSI_PADDING OFF
+GO
